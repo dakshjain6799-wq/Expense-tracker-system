@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expense Tracker System</title>
+<meta name="claude:search" content="An expense tracker web app with a monthly budget, add, edit and delete entries, search, category filter and a category chart. It looks like a bank passbook.">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef4f0;--card:#fff;--ink:#14263d;--mute:#526479;--line:#bfd3c8;--acc:#1d4e89;--on:#fff;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1b26;--card:#172735;--ink:#e6eef4;--mute:#9fb2c2;--line:#31495a;--acc:#8fbcf0;--on:#0f1b26;--bad:#ff9a90}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1b26;--card:#172735;--ink:#e6eef4;--mute:#9fb2c2;--line:#31495a;--acc:#8fbcf0;--on:#0f1b26;--bad:#ff9a90}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1,h2,.big{font-family:Bitter,Georgia,serif;margin:0}
+h1{font-size:1.6rem}h2{font-size:1.15rem;margin-bottom:8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-top:14px}
+.big{font-size:2.4rem}.bad{color:var(--bad)}small{color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 140px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px;min-width:0}
+button{cursor:pointer}button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
+li b{font-variant-numeric:tabular-nums}li button{padding:4px 10px;font-size:.85rem}
+footer{color:var(--mute);font-size:.9rem;margin-top:16px;text-align:center}
+body{background:radial-gradient(circle at 0 0,#7c3aed33,transparent 45%),radial-gradient(circle at 100% 30%,#ec489933,transparent 45%),var(--bg);background-attachment:fixed}
+header{background:linear-gradient(120deg,#5b21b6,#be185d 60%,#c2410c);color:#fff;padding:22px 18px;border-radius:20px}header small{color:#fff}
+section{border-radius:18px;box-shadow:0 8px 24px #3b076418}
+#hero{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;border:0}
+#hero .bad{color:#fecaca}#hero .bar{background:#ffffff33}#hero .bar i{background:linear-gradient(90deg,#34d399,#facc15,#fb7185)}
+.bar i{transition:width .6s}
+button.p{background:linear-gradient(90deg,#6d28d9,#be185d);color:#fff;border:0}
+#donut{width:180px;height:180px;border-radius:50%;margin:8px auto 14px;display:grid;place-items:center}
+#donut span{width:120px;height:120px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:600}
+.key{display:flex;justify-content:space-between;padding:4px 0}.key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px}
+li>div:first-child{flex:1 1 130px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>💰 Expense Tracker System</h1>
+<small>PBL project, CCSIT, TMU</small></header>
+
+<section id="hero">
+<h2>This month</h2>
+<div class="big" id="spent"></div>
+<div id="left"></div>
+<div class="bar"><i id="meter"></i></div>
+<div class="row" style="margin-top:12px"><input id="budget" type="number" min="0" placeholder="Monthly budget (₹)" aria-label="Monthly budget"><button id="setB">Save budget</button></div>
+</section>
+
+<section>
+<h2 id="formTitle">Add expense</h2>
+<form id="form" class="row">
+<input id="title" placeholder="What did you buy?" aria-label="Title" required maxlength="40">
+<input id="amt" type="number" min="0.01" step="0.01" placeholder="Amount (₹)" aria-label="Amount" required>
+<select id="cat" aria-label="Category"></select>
+<input id="date" type="date" aria-label="Date" required>
+<button class="p" id="save">Add expense</button>
+</form>
+</section>
+
+<section><h2>Spending by category, this month</h2><div id="chart"></div></section>
+
+<section>
+<h2>History</h2>
+<div class="row"><input id="q" placeholder="Search" aria-label="Search"><select id="filter" aria-label="Filter by category"></select></div>
+<ul id="list"></ul>
+</section>
+<footer>Developed by Daksh Jain. Submitted to Mrs. Vratika Gupta.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), CATS=['Food','Travel','Study','Shopping','Bills','Other'];
+const ICON=['🍔','🚌','📚','🛍️','💡','📦'], COL=['#f97316','#0ea5e9','#8b5cf6','#ec4899','#eab308','#10b981'];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=()=>{try{localStorage.setItem('exp',JSON.stringify(data));localStorage.setItem('budget',JSON.stringify(budget))}catch(e){}};
+let data=load('exp',[]), budget=load('budget',0), editing=null, asking=null;
+const inr=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+CATS.forEach(c=>$('cat').add(new Option(c)));
+['All categories',...CATS].forEach(c=>$('filter').add(new Option(c)));
+$('date').value=today();
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function render(){
+  const month=data.filter(x=>x.date.startsWith(today().slice(0,7)));
+  const total=month.reduce((s,x)=>s+x.amt,0);
+  $('spent').textContent=inr(total);
+  const left=budget-total;
+  $('left').textContent=!budget?'Set a budget to see what is left.':left>=0?inr(left)+' left of '+inr(budget):'Over budget by '+inr(-left);
+  $('left').className=budget&&left<0?'bad':'';
+  $('meter').style.width=(budget?Math.min(100,total/budget*100):0)+'%';
+  $('chart').replaceChildren();
+  let at=0;const parts=[], keys=[];
+  CATS.forEach((c,n)=>{const s=month.filter(x=>x.cat===c).reduce((a,x)=>a+x.amt,0);if(!s)return;
+    const end=at+s/total*100;parts.push(COL[n]+' '+at+'% '+end+'%');at=end;
+    const k=el('div',''), name=el('span',ICON[n]+' '+c), dot=el('i','');dot.style.background=COL[n];name.prepend(dot);
+    k.className='key';k.append(name,el('b',inr(s)));keys.push(k)});
+  if(total){const d=el('div','');d.id='donut';d.style.background='conic-gradient('+parts+')';d.append(el('span',inr(total)));$('chart').append(d,...keys)}
+  if(!total)$('chart').textContent='Add an expense to see the chart.';
+  const q=$('q').value.toLowerCase(), f=$('filter').value;
+  const rows=data.filter(x=>x.title.toLowerCase().includes(q)&&(f==='All categories'||x.cat===f)).sort((a,b)=>b.date.localeCompare(a.date));
+  $('list').replaceChildren(...rows.map(x=>{
+    const li=el('li',''), info=el('div',''), act=el('div','');act.className='row';
+    info.append(el('div',ICON[CATS.indexOf(x.cat)]+' '+x.title),el('small',x.cat+', '+x.date));
+    const ed=el('button','Edit'), del=el('button',asking===x.id?'Confirm delete':'Delete');
+    ed.onclick=()=>{editing=x.id;$('title').value=x.title;$('amt').value=x.amt;$('cat').value=x.cat;$('date').value=x.date;$('formTitle').textContent='Edit expense';$('save').textContent='Save changes';$('form').scrollIntoView()};
+    del.onclick=()=>{if(asking!==x.id){asking=x.id}else{data=data.filter(y=>y.id!==x.id);if(editing===x.id)reset();store()}render()};
+    act.append(ed,del);li.append(info,el('b',inr(x.amt)),act);return li}));
+  if(!rows.length)$('list').append(el('li','No expenses to show.'));
+}
+function reset(){editing=null;$('form').reset();$('date').value=today();$('formTitle').textContent='Add expense';$('save').textContent='Add expense'}
+$('form').onsubmit=e=>{e.preventDefault();
+  const item={id:editing??Date.now(),title:$('title').value.trim(),amt:+$('amt').value,cat:$('cat').value,date:$('date').value};
+  if(!item.title)return;
+  data=editing?data.map(x=>x.id===editing?item:x):[...data,item];store();reset();render()};
+$('setB').onclick=()=>{budget=Math.max(0,+$('budget').value||0);store();render()};
+$('q').oninput=$('filter').onchange=render;
+$('budget').value=budget||'';
+render();
+</script>
+</body>
+</html>
